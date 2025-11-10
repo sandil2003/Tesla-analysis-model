@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Tesla CO2 Predictor{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="text-center mb-5" style="color: var(--tesla-dark);">
+        <i class="fas fa-chart-bar" style="color: var(--tesla-red);"></i>
+        Analytics Dashboard
+    </h1>
+
+    <!-- Dataset Statistics -->
+    <div class="row mb-5">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ "{:,}".format(stats.total_records) }}</div>
+                <div class="stat-label">Total Records</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ "{:,}".format(stats.total_deliveries) }}</div>
+                <div class="stat-label">Total Deliveries</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ "{:,.0f}".format(stats.total_co2_saved) }}</div>
+                <div class="stat-label">CO2 Saved (tons)</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">${{ "{:,.0f}".format(stats.avg_price) }}</div>
+                <div class="stat-label">Avg. Price</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Performance -->
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="card p-4">
+                <h3 class="mb-3"><i class="fas fa-brain"></i> Model Performance Metrics</h3>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <h4 style="color: var(--tesla-red);">{{ "%.4f"|format(metrics.test_r2) }}</h4>
+                            <p class="text-muted mb-0">R² Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <h4 style="color: var(--tesla-red);">{{ "%.2f"|format(metrics.test_rmse) }}</h4>
+                            <p class="text-muted mb-0">RMSE (tons)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <h4 style="color: var(--tesla-red);">{{ "%.2f"|format(metrics.test_mae) }}</h4>
+                            <p class="text-muted mb-0">MAE (tons)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <h4 style="color: var(--tesla-red);">{{ "%.2f"|format(metrics.test_mape) }}%</h4>
+                            <p class="text-muted mb-0">MAPE</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Importance -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card p-4">
+                <h3 class="mb-3"><i class="fas fa-star"></i> Top 10 Important Features</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Importance</th>
+                                <th>Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for feature in feature_importance %}
+                            <tr>
+                                <td>{{ feature.Feature }}</td>
+                                <td>{{ "%.4f"|format(feature.Importance) }}</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar" style="width: {{ (feature.Importance * 100)|round }}%; background-color: var(--tesla-red);"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Models -->
+        <div class="col-lg-6">
+            <div class="card p-4 mb-4">
+                <h3 class="mb-3"><i class="fas fa-car"></i> Top 5 Models by Deliveries</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>Total Deliveries</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for model, count in top_models.items() %}
+                            <tr>
+                                <td>{{ model }}</td>
+                                <td>{{ "{:,}".format(count|int) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card p-4">
+                <h3 class="mb-3"><i class="fas fa-globe"></i> Top 5 Regions by Deliveries</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Region</th>
+                                <th>Total Deliveries</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for region, count in top_regions.items() %}
+                            <tr>
+                                <td>{{ region }}</td>
+                                <td>{{ "{:,}".format(count|int) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yearly Trends -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card p-4">
+                <h3 class="mb-3"><i class="fas fa-calendar-alt"></i> Yearly Trends</h3>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Total Deliveries</th>
+                                <th>CO2 Saved (tons)</th>
+                                <th>Avg. Price (USD)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for year, data in yearly_trends.items() %}
+                            <tr>
+                                <td>{{ year }}</td>
+                                <td>{{ "{:,}".format(data.Estimated_Deliveries|int) }}</td>
+                                <td>{{ "{:,.2f}".format(data.CO2_Saved_tons) }}</td>
+                                <td>${{ "{:,.2f}".format(data.Avg_Price_USD) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

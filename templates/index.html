@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Tesla CO2 Predictor{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card p-4">
+                <h1 class="text-center mb-4" style="color: var(--tesla-dark);">
+                    <i class="fas fa-leaf" style="color: var(--tesla-red);"></i>
+                    CO2 Savings Predictor
+                </h1>
+                <p class="text-center text-muted mb-4">
+                    Predict CO2 savings based on Tesla vehicle deliveries and specifications
+                </p>
+
+                <form id="predictionForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="year" class="form-label">Year</label>
+                            <input type="number" class="form-control" id="year" name="year" 
+                                   min="2015" max="2030" value="2024" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="month" class="form-label">Month</label>
+                            <select class="form-select" id="month" name="month" required>
+                                {% for m in range(1, 13) %}
+                                <option value="{{ m }}">{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="region" class="form-label">Region</label>
+                            <select class="form-select" id="region" name="region" required>
+                                {% for region in regions %}
+                                <option value="{{ region }}">{{ region }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="model" class="form-label">Model</label>
+                            <select class="form-select" id="model" name="model" required>
+                                {% for model in models %}
+                                <option value="{{ model }}">{{ model }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="source_type" class="form-label">Source Type</label>
+                            <select class="form-select" id="source_type" name="source_type" required>
+                                {% for source in source_types %}
+                                <option value="{{ source }}">{{ source }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="estimated_deliveries" class="form-label">Estimated Deliveries</label>
+                            <input type="number" class="form-control" id="estimated_deliveries" 
+                                   name="estimated_deliveries" value="10000" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="battery_capacity" class="form-label">Battery Capacity (kWh)</label>
+                            <input type="number" class="form-control" id="battery_capacity" 
+                                   name="battery_capacity" value="75" min="0" step="0.1" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="range_km" class="form-label">Range (km)</label>
+                            <input type="number" class="form-control" id="range_km" 
+                                   name="range_km" value="500" min="0" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="charging_stations" class="form-label">Charging Stations</label>
+                            <input type="number" class="form-control" id="charging_stations" 
+                                   name="charging_stations" value="1000" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-calculator"></i> Predict CO2 Savings
+                        </button>
+                    </div>
+                </form>
+
+                <div id="resultSection" class="mt-5" style="display: none;">
+                    <hr>
+                    <h3 class="text-center mb-4">Prediction Result</h3>
+                    <div class="alert alert-success">
+                        <div class="text-center">
+                            <h2 class="stat-value mb-2">
+                                <span id="predictionValue"></span> tons
+                            </h2>
+                            <p class="stat-label mb-0">Estimated CO2 Savings</p>
+                            <p class="text-muted mt-2 mb-0">
+                                <small>95% Confidence Interval: <span id="confidenceInterval"></span> tons</small>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="errorSection" class="mt-3" style="display: none;">
+                    <div class="alert alert-danger" id="errorMessage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        year: document.getElementById('year').value,
+        month: document.getElementById('month').value,
+        region: document.getElementById('region').value,
+        model: document.getElementById('model').value,
+        source_type: document.getElementById('source_type').value,
+        estimated_deliveries: document.getElementById('estimated_deliveries').value,
+        battery_capacity: document.getElementById('battery_capacity').value,
+        range_km: document.getElementById('range_km').value,
+        charging_stations: document.getElementById('charging_stations').value
+    };
+    
+    try {
+        const response = await fetch('/predict', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('predictionValue').textContent = result.prediction.toLocaleString();
+            document.getElementById('confidenceInterval').textContent = result.confidence_interval;
+            document.getElementById('resultSection').style.display = 'block';
+            document.getElementById('errorSection').style.display = 'none';
+        } else {
+            document.getElementById('errorMessage').textContent = 'Error: ' + result.error;
+            document.getElementById('errorSection').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+        }
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = 'Error: ' + error.message;
+        document.getElementById('errorSection').style.display = 'block';
+        document.getElementById('resultSection').style.display = 'none';
+    }
+});
+</script>
+{% endblock %}
