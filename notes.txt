@@ -1,0 +1,7 @@
+Predict CO₂ savings
+
+Dependent variable: CO2_Saved_tons
+
+Independent variables: Year, Month, Region, Model, Estimated_Deliveries, Battery_Capacity_kWh, Range_km
+
+Use case: Estimate environmental impact from sales and battery specs.
